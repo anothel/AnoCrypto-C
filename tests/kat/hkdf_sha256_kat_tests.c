@@ -35,8 +35,14 @@ static void expect_hex(const char *name, const uint8_t *got, size_t got_len, con
     for (i = 0u; i < got_len; ++i) {
         int high = hex_value(hex[i * 2u]);
         int low = hex_value(hex[i * 2u + 1u]);
-        uint8_t expected = (uint8_t)((high << 4) | low);
-        if (high < 0 || low < 0 || got[i] != expected) {
+        uint8_t expected;
+        if (high < 0 || low < 0) {
+            fprintf(stderr, "FAIL %s: invalid expected hex at byte %lu\n", name, (unsigned long)i);
+            ++g_failures;
+            return;
+        }
+        expected = (uint8_t)((high << 4) | low);
+        if (got[i] != expected) {
             fprintf(stderr, "FAIL %s: mismatch at byte %lu\n", name, (unsigned long)i);
             ++g_failures;
             return;
