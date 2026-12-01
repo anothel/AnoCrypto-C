@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdint.h>
+#include <string.h>
 #include <anocrypto/anocrypto.h>
 #include "ac_internal.h"
 
@@ -20,6 +21,49 @@
         return 1; \
     } \
 } while (0)
+
+static int test_status_helpers(void)
+{
+    static const struct {
+        ano_crypto_status_t status;
+        const char *name;
+        int is_ok;
+    } cases[] = {
+        {ANO_CRYPTO_OK, "ANO_CRYPTO_OK", 1},
+        {ANO_CRYPTO_ERR_INVALID_ARGUMENT, "ANO_CRYPTO_ERR_INVALID_ARGUMENT", 0},
+        {ANO_CRYPTO_ERR_BUFFER_TOO_SMALL, "ANO_CRYPTO_ERR_BUFFER_TOO_SMALL", 0},
+        {ANO_CRYPTO_ERR_UNSUPPORTED_ALGORITHM, "ANO_CRYPTO_ERR_UNSUPPORTED_ALGORITHM", 0},
+        {ANO_CRYPTO_ERR_UNSUPPORTED_PARAMETER, "ANO_CRYPTO_ERR_UNSUPPORTED_PARAMETER", 0},
+        {ANO_CRYPTO_ERR_NOT_INITIALIZED, "ANO_CRYPTO_ERR_NOT_INITIALIZED", 0},
+        {ANO_CRYPTO_ERR_SELF_TEST_FAILED, "ANO_CRYPTO_ERR_SELF_TEST_FAILED", 0},
+        {ANO_CRYPTO_ERR_FATAL_STATE, "ANO_CRYPTO_ERR_FATAL_STATE", 0},
+        {ANO_CRYPTO_ERR_NOT_APPROVED_IN_MODE, "ANO_CRYPTO_ERR_NOT_APPROVED_IN_MODE", 0},
+        {ANO_CRYPTO_ERR_NOT_IMPLEMENTED, "ANO_CRYPTO_ERR_NOT_IMPLEMENTED", 0},
+        {ANO_CRYPTO_ERR_ENTROPY_SOURCE_FAILED, "ANO_CRYPTO_ERR_ENTROPY_SOURCE_FAILED", 0},
+        {ANO_CRYPTO_ERR_DRBG_RESEED_REQUIRED, "ANO_CRYPTO_ERR_DRBG_RESEED_REQUIRED", 0},
+        {ANO_CRYPTO_ERR_AUTHENTICATION_FAILED, "ANO_CRYPTO_ERR_AUTHENTICATION_FAILED", 0},
+        {ANO_CRYPTO_ERR_INTEGRITY_CHECK_FAILED, "ANO_CRYPTO_ERR_INTEGRITY_CHECK_FAILED", 0},
+        {ANO_CRYPTO_ERR_RESOURCE_EXHAUSTED, "ANO_CRYPTO_ERR_RESOURCE_EXHAUSTED", 0},
+        {ANO_CRYPTO_ERR_INTERNAL_ERROR, "ANO_CRYPTO_ERR_INTERNAL_ERROR", 0},
+        /* Snapshot the current fallback for a value absent from the enum. */
+        {(ano_crypto_status_t)15, "ANO_CRYPTO_ERR_UNKNOWN_STATUS", 0}
+    };
+    size_t i;
+
+    for (i = 0u; i < sizeof cases / sizeof cases[0]; ++i) {
+        const char *name = ano_crypto_status_name(cases[i].status);
+        int is_ok = ano_crypto_status_is_ok(cases[i].status);
+        int is_error = ano_crypto_status_is_error(cases[i].status);
+
+        if (name == NULL || strcmp(name, cases[i].name) != 0 ||
+            is_ok != cases[i].is_ok || is_error != 1 - cases[i].is_ok) {
+            fprintf(stderr, "Status helper mismatch for %s: got %s (ok=%d, error=%d)\n",
+                    cases[i].name, name != NULL ? name : "(null)", is_ok, is_error);
+            return 1;
+        }
+    }
+    return 0;
+}
 
 static int test_initial_state_blocks_services(void)
 {
@@ -144,6 +188,9 @@ static int test_internal_fatal_transition_enters_error_state(void)
 
 int main(void)
 {
+    if (test_status_helpers() != 0) {
+        return 1;
+    }
     if (test_initial_state_blocks_services() != 0) {
         return 1;
     }
