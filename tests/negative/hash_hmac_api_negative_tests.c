@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <anocrypto/anocrypto.h>
 
 static int g_failures = 0;
@@ -75,6 +76,97 @@ static void test_hash_negative_cases(void)
     expect_status("hash final after final rejected",
                   ano_crypto_hash_final(ctx, out, sizeof(out), &written),
                   ANO_CRYPTO_ERR_INVALID_ARGUMENT);
+}
+
+static void test_sha256_streaming_final_retry(void)
+{
+    static const uint8_t msg[] = { 'a', 'b', 'c' };
+    /* Same known answer as the streaming SHA-256 KAT. */
+    static const uint8_t sha256_abc[ANO_CRYPTO_HASH_SHA256_DIGEST_SIZE] = {
+        0xbau, 0x78u, 0x16u, 0xbfu, 0x8fu, 0x01u, 0xcfu, 0xeau,
+        0x41u, 0x41u, 0x40u, 0xdeu, 0x5du, 0xaeu, 0x22u, 0x23u,
+        0xb0u, 0x03u, 0x61u, 0xa3u, 0x96u, 0x17u, 0x7au, 0x9cu,
+        0xb4u, 0x10u, 0xffu, 0x61u, 0xf2u, 0x00u, 0x15u, 0xadu
+    };
+    const uint8_t sentinel = 0xa5u;
+    uint8_t out[sizeof(sha256_abc)];
+    size_t ctx_size = 0u;
+    size_t written = sizeof(out);
+    size_t i;
+    void *ctx;
+    ano_crypto_status_t status;
+
+    status = ano_crypto_hash_context_size(ANO_CRYPTO_HASH_ALG_SHA256, &ctx_size);
+    expect_status("SHA-256 retry context size", status, ANO_CRYPTO_OK);
+    if (status != ANO_CRYPTO_OK) {
+        return;
+    }
+    if (ctx_size == 0u) {
+        fputs("FAIL SHA-256 retry context size is zero\n", stderr);
+        ++g_failures;
+        return;
+    }
+    ctx = malloc(ctx_size);
+    if (ctx == NULL) {
+        fputs("FAIL SHA-256 retry context allocation\n", stderr);
+        ++g_failures;
+        return;
+    }
+
+    status = ano_crypto_hash_init(ctx, ctx_size, ANO_CRYPTO_HASH_ALG_SHA256);
+    expect_status("SHA-256 retry init", status, ANO_CRYPTO_OK);
+    if (status != ANO_CRYPTO_OK) {
+        goto cleanup;
+    }
+    status = ano_crypto_hash_update(ctx, msg, 1u);
+    expect_status("SHA-256 retry first update", status, ANO_CRYPTO_OK);
+    if (status != ANO_CRYPTO_OK) {
+        goto cleanup;
+    }
+    status = ano_crypto_hash_update(ctx, msg + 1u, sizeof(msg) - 1u);
+    expect_status("SHA-256 retry second update", status, ANO_CRYPTO_OK);
+    if (status != ANO_CRYPTO_OK) {
+        goto cleanup;
+    }
+
+    memset(out, sentinel, sizeof(out));
+    status = ano_crypto_hash_final(ctx, out, sizeof(out) - 1u, &written);
+    expect_status("SHA-256 short final", status, ANO_CRYPTO_ERR_BUFFER_TOO_SMALL);
+    if (written != 0u) {
+        fputs("FAIL SHA-256 short final written is not zero\n", stderr);
+        ++g_failures;
+    }
+    for (i = 0u; i < sizeof(out); ++i) {
+        if (out[i] != sentinel) {
+            fputs("FAIL SHA-256 short final modified output\n", stderr);
+            ++g_failures;
+            break;
+        }
+    }
+    if (status != ANO_CRYPTO_ERR_BUFFER_TOO_SMALL) {
+        goto cleanup;
+    }
+
+    status = ano_crypto_hash_final(ctx, out, sizeof(out), &written);
+    expect_status("SHA-256 retry final", status, ANO_CRYPTO_OK);
+    if (status != ANO_CRYPTO_OK) {
+        goto cleanup;
+    }
+    if (written != sizeof(out)) {
+        fputs("FAIL SHA-256 retry final digest length\n", stderr);
+        ++g_failures;
+    }
+    if (memcmp(out, sha256_abc, sizeof(out)) != 0) {
+        fputs("FAIL SHA-256 retry final digest mismatch\n", stderr);
+        ++g_failures;
+    }
+    expect_status("SHA-256 repeat final", ano_crypto_hash_final(ctx, out, sizeof(out), &written),
+                  ANO_CRYPTO_ERR_INVALID_ARGUMENT);
+
+cleanup:
+    expect_status("SHA-256 retry context cleanup", ano_crypto_csp_zeroize(ctx, ctx_size),
+                  ANO_CRYPTO_OK);
+    free(ctx);
 }
 
 static void test_hmac_negative_cases(void)
@@ -206,6 +298,7 @@ static void test_hmac_shutdown_and_reinit(ano_crypto_hash_algorithm_t algorithm)
 int main(void)
 {
     test_hash_negative_cases();
+    test_sha256_streaming_final_retry();
     test_hmac_negative_cases();
     test_hmac_shutdown_and_reinit(ANO_CRYPTO_HASH_ALG_SHA256);
     test_hmac_shutdown_and_reinit(ANO_CRYPTO_HASH_ALG_SHA384);
