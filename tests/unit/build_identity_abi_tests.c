@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 #include <anocrypto/anocrypto.h>
 
 #define CHECK_TRUE(expr) do { \
@@ -10,6 +11,40 @@
         return 1; \
     } \
 } while (0)
+
+static int check_build_identity_output_extent(void)
+{
+    enum { GUARD_SIZE = 32 };
+    const unsigned char before_pattern = 0xa5u;
+    const unsigned char after_pattern = 0x5au;
+    struct {
+        unsigned char before[GUARD_SIZE];
+        ano_crypto_build_identity_t identity;
+        unsigned char after[GUARD_SIZE];
+    } guarded = {0};
+    size_t i;
+
+    memset(guarded.before, before_pattern, sizeof(guarded.before));
+    memset(guarded.after, after_pattern, sizeof(guarded.after));
+
+    CHECK_TRUE(ano_crypto_build_identity(&guarded.identity) == ANO_CRYPTO_OK);
+    /* Inspect only the guard members. The enclosing structure can contain padding. */
+    for (i = 0; i < GUARD_SIZE; ++i) {
+        CHECK_TRUE(guarded.before[i] == before_pattern);
+        CHECK_TRUE(guarded.after[i] == after_pattern);
+    }
+
+    CHECK_TRUE(guarded.identity.abi_version == ANO_CRYPTO_BUILD_IDENTITY_ABI_VERSION);
+    CHECK_TRUE(guarded.identity.product_name != 0);
+    CHECK_TRUE(guarded.identity.version != 0);
+    CHECK_TRUE(guarded.identity.git_commit != 0);
+    CHECK_TRUE(guarded.identity.build_type != 0);
+    CHECK_TRUE(guarded.identity.compiler != 0);
+    CHECK_TRUE(guarded.identity.target != 0);
+    CHECK_TRUE(guarded.identity.notes != 0);
+    CHECK_TRUE(ano_crypto_build_identity(NULL) == ANO_CRYPTO_ERR_INVALID_ARGUMENT);
+    return 0;
+}
 
 int main(void)
 {
@@ -42,6 +77,10 @@ int main(void)
     CHECK_TRUE(identity.compiler != 0);
     CHECK_TRUE(identity.target != 0);
     CHECK_TRUE(identity.notes != 0);
+
+    if (check_build_identity_output_extent() != 0) {
+        return 1;
+    }
 
     puts("anocrypto-c build_identity_abi_tests: PASS");
     return 0;
