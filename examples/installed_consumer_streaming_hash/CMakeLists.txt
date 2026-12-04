@@ -1,0 +1,31 @@
+cmake_minimum_required(VERSION 3.16)
+project(AnoCryptoCStreamingHashConsumer LANGUAGES C)
+
+set(CMAKE_C_STANDARD 99)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+if(NOT IS_ABSOLUTE "${AnoCryptoC_DIR}")
+    message(FATAL_ERROR "Set AnoCryptoC_DIR to the absolute installed SDK config directory.")
+endif()
+set(expected_config "${AnoCryptoC_DIR}/AnoCryptoCConfig.cmake")
+if(NOT EXISTS "${expected_config}" OR IS_DIRECTORY "${expected_config}")
+    message(FATAL_ERROR "AnoCryptoC_DIR must contain the installed AnoCryptoCConfig.cmake.")
+endif()
+get_filename_component(expected_config "${expected_config}" REALPATH)
+
+find_package(AnoCryptoC 0.1.0 EXACT CONFIG REQUIRED PATHS "${AnoCryptoC_DIR}" NO_DEFAULT_PATH)
+get_filename_component(selected_config "${AnoCryptoC_CONFIG}" REALPATH)
+if(NOT selected_config STREQUAL expected_config)
+    message(FATAL_ERROR "CMake selected a different AnoCryptoC package config.")
+endif()
+
+get_target_property(sdk_imported AnoCryptoC::AnoCryptoC IMPORTED)
+get_target_property(sdk_type AnoCryptoC::AnoCryptoC TYPE)
+if(NOT sdk_imported OR NOT sdk_type STREQUAL "SHARED_LIBRARY")
+    message(FATAL_ERROR "Select an installed shared AnoCryptoC SDK.")
+endif()
+message(STATUS "AnoCryptoC config ${selected_config}")
+
+add_executable(anocrypto_c_streaming_hash_consumer main.c)
+target_link_libraries(anocrypto_c_streaming_hash_consumer PRIVATE AnoCryptoC::AnoCryptoC)
