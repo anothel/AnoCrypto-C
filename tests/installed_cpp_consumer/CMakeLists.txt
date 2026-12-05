@@ -1,0 +1,66 @@
+cmake_minimum_required(VERSION 3.16)
+project(AnoCryptoCInstalledCppConsumer LANGUAGES CXX)
+
+set(ANO_CRYPTO_SDK_PREFIX "" CACHE PATH "Prefix of the trusted installed shared SDK")
+if(NOT IS_DIRECTORY "${ANO_CRYPTO_SDK_PREFIX}" OR NOT IS_DIRECTORY "${AnoCryptoC_DIR}")
+    message(FATAL_ERROR "Set ANO_CRYPTO_SDK_PREFIX and AnoCryptoC_DIR to the intended installed SDK")
+endif()
+get_filename_component(sdk_prefix "${ANO_CRYPTO_SDK_PREFIX}" REALPATH)
+get_filename_component(config_dir "${AnoCryptoC_DIR}" REALPATH)
+
+function(require_sdk_path path resolved_var)
+    if(NOT IS_ABSOLUTE "${path}" OR NOT EXISTS "${path}")
+        message(FATAL_ERROR "Missing SDK path '${path}'")
+    endif()
+    get_filename_component(resolved "${path}" REALPATH)
+    file(RELATIVE_PATH relative "${sdk_prefix}" "${resolved}")
+    if(IS_ABSOLUTE "${relative}" OR relative MATCHES "^\\.\\.(/|$)")
+        message(FATAL_ERROR "SDK path resolves outside the intended prefix '${path}'")
+    endif()
+    set("${resolved_var}" "${resolved}" PARENT_SCOPE)
+endfunction()
+
+require_sdk_path("${config_dir}/AnoCryptoCConfig.cmake" expected_config)
+require_sdk_path("${config_dir}/AnoCryptoCConfigVersion.cmake" version_config)
+find_package(AnoCryptoC 0.1.0 EXACT CONFIG REQUIRED
+    PATHS "${config_dir}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+require_sdk_path("${AnoCryptoC_CONFIG}" selected_config)
+if(NOT selected_config STREQUAL expected_config)
+    message(FATAL_ERROR "CMake selected a different AnoCrypto-C package config")
+endif()
+
+get_target_property(sdk_type AnoCryptoC::AnoCryptoC TYPE)
+get_target_property(sdk_imported AnoCryptoC::AnoCryptoC IMPORTED)
+if(NOT sdk_imported OR NOT sdk_type STREQUAL "SHARED_LIBRARY")
+    message(FATAL_ERROR "The installed AnoCrypto-C shared target is required")
+endif()
+get_target_property(sdk_include AnoCryptoC::AnoCryptoC INTERFACE_INCLUDE_DIRECTORIES)
+require_sdk_path("${sdk_include}" selected_include)
+require_sdk_path("${selected_include}/anocrypto/anocrypto.h" umbrella_header)
+get_target_property(sdk_configs AnoCryptoC::AnoCryptoC IMPORTED_CONFIGURATIONS)
+if(NOT sdk_configs)
+    message(FATAL_ERROR "The installed shared target has no library configurations")
+endif()
+foreach(sdk_config IN LISTS sdk_configs)
+    get_target_property(sdk_library AnoCryptoC::AnoCryptoC "IMPORTED_LOCATION_${sdk_config}")
+    require_sdk_path("${sdk_library}" selected_library)
+    get_target_property(sdk_implib AnoCryptoC::AnoCryptoC "IMPORTED_IMPLIB_${sdk_config}")
+    if(sdk_implib)
+        require_sdk_path("${sdk_implib}" selected_implib)
+    endif()
+endforeach()
+
+message(STATUS "Using AnoCrypto-C config ${selected_config}")
+message(STATUS "Using AnoCrypto-C include directory ${selected_include}")
+file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/sdk-library-$<CONFIG>.txt"
+    CONTENT "$<TARGET_FILE:AnoCryptoC::AnoCryptoC>\n")
+
+add_executable(anocrypto_c_installed_cpp_consumer main.cpp)
+set_target_properties(anocrypto_c_installed_cpp_consumer PROPERTIES
+    CXX_STANDARD 17
+    CXX_STANDARD_REQUIRED YES
+    CXX_EXTENSIONS NO)
+target_link_libraries(anocrypto_c_installed_cpp_consumer PRIVATE AnoCryptoC::AnoCryptoC)
+
+enable_testing()
+add_test(NAME installed_cpp_consumer COMMAND anocrypto_c_installed_cpp_consumer)
