@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <anocrypto/anocrypto.h>
 
@@ -75,33 +76,58 @@ static void test_sha256_streaming_api(void)
         0xb0u, 0x03u, 0x61u, 0xa3u, 0x96u, 0x17u, 0x7au, 0x9cu,
         0xb4u, 0x10u, 0xffu, 0x61u, 0xf2u, 0x00u, 0x15u, 0xadu
     };
-    uint8_t ctx[256];
+    void *ctx;
     uint8_t out[32];
     size_t ctx_size = 0u;
     size_t written = 0u;
+    ano_crypto_status_t status;
 
-    expect_status("sha256 ctx size",
-                  ano_crypto_hash_context_size(ANO_CRYPTO_HASH_ALG_SHA256, &ctx_size),
-                  ANO_CRYPTO_OK);
-    if (ctx_size == 0u || ctx_size > sizeof(ctx)) {
+    status = ano_crypto_hash_context_size(ANO_CRYPTO_HASH_ALG_SHA256, &ctx_size);
+    expect_status("sha256 ctx size", status, ANO_CRYPTO_OK);
+    if (status != ANO_CRYPTO_OK) {
+        return;
+    }
+    if (ctx_size == 0u) {
         fprintf(stderr, "FAIL sha256 ctx size: got %lu\n", (unsigned long)ctx_size);
         ++g_failures;
         return;
     }
 
-    expect_status("sha256 init",
-                  ano_crypto_hash_init(ctx, ctx_size, ANO_CRYPTO_HASH_ALG_SHA256),
-                  ANO_CRYPTO_OK);
-    expect_status("sha256 update 1", ano_crypto_hash_update(ctx, msg_abc, 1u), ANO_CRYPTO_OK);
-    expect_status("sha256 update 2", ano_crypto_hash_update(ctx, msg_abc + 1u, 2u), ANO_CRYPTO_OK);
-    expect_status("sha256 final",
-                  ano_crypto_hash_final(ctx, out, sizeof(out), &written),
-                  ANO_CRYPTO_OK);
+    ctx = malloc(ctx_size);
+    if (ctx == NULL) {
+        fputs("FAIL sha256 context allocation\n", stderr);
+        ++g_failures;
+        return;
+    }
+
+    status = ano_crypto_hash_init(ctx, ctx_size, ANO_CRYPTO_HASH_ALG_SHA256);
+    expect_status("sha256 init", status, ANO_CRYPTO_OK);
+    if (status != ANO_CRYPTO_OK) {
+        goto cleanup;
+    }
+    status = ano_crypto_hash_update(ctx, msg_abc, 1u);
+    expect_status("sha256 update 1", status, ANO_CRYPTO_OK);
+    if (status != ANO_CRYPTO_OK) {
+        goto cleanup;
+    }
+    status = ano_crypto_hash_update(ctx, msg_abc + 1u, 2u);
+    expect_status("sha256 update 2", status, ANO_CRYPTO_OK);
+    if (status != ANO_CRYPTO_OK) {
+        goto cleanup;
+    }
+    status = ano_crypto_hash_final(ctx, out, sizeof(out), &written);
+    expect_status("sha256 final", status, ANO_CRYPTO_OK);
+    if (status != ANO_CRYPTO_OK) {
+        goto cleanup;
+    }
     if (written != sizeof(out)) {
         fprintf(stderr, "FAIL sha256 streaming written: got %lu\n", (unsigned long)written);
         ++g_failures;
     }
     expect_bytes("sha256 streaming abc", out, sha256_abc, sizeof(out));
+
+cleanup:
+    free(ctx);
 }
 
 static void test_hmac_sha256_compute_api(void)
