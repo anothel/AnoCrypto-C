@@ -116,6 +116,63 @@ static void check_algorithm(
     (void)ano_crypto_csp_zeroize(out, sizeof(out));
 }
 
+static void check_hash_metadata_queries(void)
+{
+    static const struct {
+        ano_crypto_hash_algorithm_t algorithm;
+        const char *name;
+        size_t digest_size;
+    } cases[] = {
+        { ANO_CRYPTO_HASH_ALG_SHA256, "SHA-256", 32u },
+        { ANO_CRYPTO_HASH_ALG_SHA384, "SHA-384", 48u },
+        { ANO_CRYPTO_HASH_ALG_SHA512, "SHA-512", 64u }
+    };
+    const ano_crypto_hash_algorithm_t unsupported = (ano_crypto_hash_algorithm_t)999u;
+    const char *name;
+    size_t ignored_size = 0u;
+    size_t i;
+
+    for (i = 0u; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        size_t context_size = 0u;
+        size_t digest_size = 0u;
+
+        name = ano_crypto_hash_algorithm_name(cases[i].algorithm);
+        if (name == NULL || strcmp(name, cases[i].name) != 0) {
+            fprintf(stderr, "FAIL hash metadata name for %s\n", cases[i].name);
+            ++g_failures;
+        }
+        expect_status("hash metadata digest size",
+                      ano_crypto_hash_digest_size(cases[i].algorithm, &digest_size),
+                      ANO_CRYPTO_OK);
+        expect_size("hash metadata digest length", digest_size, cases[i].digest_size);
+        expect_status("hash metadata context size",
+                      ano_crypto_hash_context_size(cases[i].algorithm, &context_size),
+                      ANO_CRYPTO_OK);
+        if (context_size == 0u) {
+            fprintf(stderr, "FAIL hash metadata zero context size for %s\n", cases[i].name);
+            ++g_failures;
+        }
+        expect_status("hash metadata null digest size",
+                      ano_crypto_hash_digest_size(cases[i].algorithm, NULL),
+                      ANO_CRYPTO_ERR_INVALID_ARGUMENT);
+        expect_status("hash metadata null context size",
+                      ano_crypto_hash_context_size(cases[i].algorithm, NULL),
+                      ANO_CRYPTO_ERR_INVALID_ARGUMENT);
+    }
+
+    name = ano_crypto_hash_algorithm_name(unsupported);
+    if (name == NULL || strcmp(name, "UNKNOWN_HASH_ALGORITHM") != 0) {
+        fprintf(stderr, "FAIL hash metadata unknown algorithm name\n");
+        ++g_failures;
+    }
+    expect_status("hash metadata unsupported digest size",
+                  ano_crypto_hash_digest_size(unsupported, &ignored_size),
+                  ANO_CRYPTO_ERR_UNSUPPORTED_ALGORITHM);
+    expect_status("hash metadata unsupported context size",
+                  ano_crypto_hash_context_size(unsupported, &ignored_size),
+                  ANO_CRYPTO_ERR_UNSUPPORTED_ALGORITHM);
+}
+
 int main(void)
 {
     size_t digest_size = 0u;
@@ -129,6 +186,7 @@ int main(void)
                   ANO_CRYPTO_OK);
     expect_size("sha512 size", digest_size, ANO_CRYPTO_HASH_SHA512_DIGEST_SIZE);
 
+    check_hash_metadata_queries();
     expect_status("module init", ano_crypto_module_init(0), ANO_CRYPTO_OK);
     check_algorithm(ANO_CRYPTO_HASH_ALG_SHA384, ANO_CRYPTO_HASH_SHA384_DIGEST_SIZE);
     check_algorithm(ANO_CRYPTO_HASH_ALG_SHA512, ANO_CRYPTO_HASH_SHA512_DIGEST_SIZE);
