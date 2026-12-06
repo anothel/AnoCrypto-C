@@ -50,6 +50,7 @@ int main(void)
     uint8_t actual_name_hash[ANO_CRYPTO_OCSP_CERTID_SHA1_DIGEST_SIZE];
     uint8_t actual_key_hash[ANO_CRYPTO_OCSP_CERTID_SHA1_DIGEST_SIZE];
     size_t written = 0u;
+    const char *failure_stage = 0;
     int result = 1;
     size_t index;
 
@@ -65,6 +66,7 @@ int main(void)
             input[inner] = (uint8_t)(inner * 13u + index * 7u);
         }
         if (!digest_matches_openssl(input, length)) {
+            failure_stage = "corpus digest comparison";
             goto cleanup;
         }
     }
@@ -73,6 +75,7 @@ int main(void)
     if (keygen == 0 || EVP_PKEY_keygen_init(keygen) != 1 ||
         EVP_PKEY_CTX_set_rsa_keygen_bits(keygen, 2048) != 1 ||
         EVP_PKEY_keygen(keygen, &key) != 1) {
+        failure_stage = "synthetic RSA key generation";
         goto cleanup;
     }
 
@@ -89,6 +92,7 @@ int main(void)
         X509_set_issuer_name(issuer, name) != 1 ||
         X509_set_pubkey(issuer, key) != 1 ||
         ASN1_INTEGER_set(X509_get_serialNumber(issuer), 1) != 1) {
+        failure_stage = "synthetic X.509 issuer setup";
         goto cleanup;
     }
 
@@ -99,24 +103,29 @@ int main(void)
         name_hash == 0 || key_hash == 0 ||
         name_hash->length != (int)ANO_CRYPTO_OCSP_CERTID_SHA1_DIGEST_SIZE ||
         key_hash->length != (int)ANO_CRYPTO_OCSP_CERTID_SHA1_DIGEST_SIZE) {
+        failure_stage = "OCSP CertID extraction";
         goto cleanup;
     }
 
     name_der_len = i2d_X509_NAME(X509_get_subject_name(issuer), 0);
     if (name_der_len <= 0) {
+        failure_stage = "issuer name DER length";
         goto cleanup;
     }
     name_der = OPENSSL_malloc((size_t)name_der_len);
     if (name_der == 0) {
+        failure_stage = "issuer name DER allocation";
         goto cleanup;
     }
     cursor = name_der;
     if (i2d_X509_NAME(X509_get_subject_name(issuer), &cursor) != name_der_len) {
+        failure_stage = "issuer name DER encoding";
         goto cleanup;
     }
 
     public_key_bits = X509_get0_pubkey_bitstr(issuer);
     if (public_key_bits == 0 || public_key_bits->data == 0 || public_key_bits->length <= 0) {
+        failure_stage = "issuer public key bits extraction";
         goto cleanup;
     }
 
@@ -125,6 +134,7 @@ int main(void)
             sizeof(actual_name_hash), &written) != ANO_CRYPTO_OK ||
         written != sizeof(actual_name_hash) ||
         memcmp(actual_name_hash, name_hash->data, sizeof(actual_name_hash)) != 0) {
+        failure_stage = "issuer name hash comparison";
         goto cleanup;
     }
     if (ano_crypto_ocsp_certid_sha1_digest(
@@ -132,6 +142,7 @@ int main(void)
             actual_key_hash, sizeof(actual_key_hash), &written) != ANO_CRYPTO_OK ||
         written != sizeof(actual_key_hash) ||
         memcmp(actual_key_hash, key_hash->data, sizeof(actual_key_hash)) != 0) {
+        failure_stage = "issuer public key hash comparison";
         goto cleanup;
     }
 
@@ -149,7 +160,7 @@ cleanup:
     (void)ano_crypto_module_shutdown();
 
     if (result != 0) {
-        return fail("comparison or OCSP CertID byte extraction");
+        return fail(failure_stage);
     }
     puts("restricted_sha1_ocsp_certid_openssl_differential_tests: PASS comparisons=66");
     return 0;
