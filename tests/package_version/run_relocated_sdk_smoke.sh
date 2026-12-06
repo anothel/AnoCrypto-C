@@ -18,11 +18,22 @@ run_step() {
     fi
 }
 
-case "${1-}:$#" in
-    :0) missing_config=0 ;;
-    --missing-config:1) missing_config=1 ;;
-    *) fail 'Usage: run_relocated_sdk_smoke.sh [--missing-config]' ;;
-esac
+usage='Usage: run_relocated_sdk_smoke.sh [--libdir=lib64] [--missing-config]'
+libdir=lib
+missing_config=0
+for option in "$@"; do
+    case "$option" in
+        --libdir=lib64)
+            [[ $libdir == lib ]] || fail "$usage"
+            libdir=lib64
+            ;;
+        --missing-config)
+            ((missing_config == 0)) || fail "$usage"
+            missing_config=1
+            ;;
+        *) fail "$usage" ;;
+    esac
+done
 
 [[ $(uname -s) == Linux ]] || fail 'This smoke test requires Linux.'
 for tool in cmake gcc make ldd realpath sha256sum timeout; do
@@ -48,20 +59,20 @@ run_step 'SDK configure' 120s cmake -S "$source_root" -B "$sdk_build" -G 'Unix M
     -DCMAKE_C_COMPILER=gcc -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON \
     -DANO_CRYPTO_BUILD_TESTS=OFF -DANO_CRYPTO_BUILD_EXAMPLES=OFF \
     -DANO_CRYPTO_ENABLE_ENTROPY_TEST_HOOKS=OFF -DANO_CRYPTO_ENABLE_RANDOM_TEST_HOOKS=OFF \
-    -DCMAKE_INSTALL_LIBDIR=lib "-DCMAKE_INSTALL_PREFIX=$original"
+    "-DCMAKE_INSTALL_LIBDIR=$libdir" "-DCMAKE_INSTALL_PREFIX=$original"
 run_step 'SDK build' 300s cmake --build "$sdk_build" --parallel 4
 run_step 'SDK install' 120s cmake --install "$sdk_build"
 
-original_library=$(realpath -e -- "$original/lib/libanocrypto_c.so")
-[[ -f $original_library && $original_library == "$original/lib/"* ]] ||
+original_library=$(realpath -e -- "$original/$libdir/libanocrypto_c.so")
+[[ -f $original_library && $original_library == "$original/$libdir/"* ]] ||
     fail 'Original library resolves outside the installed SDK.'
 original_digest=$(sha256sum <"$original_library")
 mv -T -- "$original" "$relocated"
 [[ ! -e $original && ! -L $original ]] || fail 'Old prefix still exists.'
 printf 'Old prefix absent.\n'
 
-relocated_library=$(realpath -e -- "$relocated/lib/libanocrypto_c.so")
-[[ -f $relocated_library && $relocated_library == "$relocated/lib/"* ]] ||
+relocated_library=$(realpath -e -- "$relocated/$libdir/libanocrypto_c.so")
+[[ -f $relocated_library && $relocated_library == "$relocated/$libdir/"* ]] ||
     fail 'Relocated library resolves outside the moved SDK.'
 relocated_digest=$(sha256sum <"$relocated_library")
 [[ $original_digest == "$relocated_digest" ]] || fail 'Library digest changed after relocation.'
@@ -69,7 +80,7 @@ printf 'Original library SHA-256: %s\n' "${original_digest%% *}"
 printf 'Relocated library SHA-256: %s\n' "${relocated_digest%% *}"
 
 package_root=$relocated
-config_dir="$relocated/lib/cmake/AnoCryptoC"
+config_dir="$relocated/$libdir/cmake/AnoCryptoC"
 if ((missing_config)); then
     # Keep the negative search entirely within an empty, owned root.
     package_root="$scratch/empty-package-root"
