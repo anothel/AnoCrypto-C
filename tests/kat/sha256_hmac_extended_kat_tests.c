@@ -28,8 +28,8 @@ static void expect_bytes(const char *name, const uint8_t *got, const uint8_t *ex
 
     for (i = 0u; i < len; ++i) {
         if (got[i] != expected[i]) {
-            fprintf(stderr, "FAIL %s: mismatch at byte %lu got 0x%02x expected 0x%02x\n",
-                    name, (unsigned long)i, (unsigned int)got[i], (unsigned int)expected[i]);
+            fprintf(stderr, "FAIL %s: mismatch at byte %lu\n",
+                    name, (unsigned long)i);
             ++g_failures;
             return;
         }
