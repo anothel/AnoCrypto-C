@@ -119,6 +119,7 @@ static int test_build_and_version_queries(void)
 
     ASSERT_STATUS(ano_crypto_version_string(&version), ANO_CRYPTO_OK);
     ASSERT_TRUE(version != 0);
+    ASSERT_TRUE(strcmp(version, ANO_CRYPTO_VERSION_STRING) == 0);
 
     ASSERT_STATUS(ano_crypto_version_components(&major, &minor, &patch), ANO_CRYPTO_OK);
     ASSERT_TRUE(major == ANO_CRYPTO_VERSION_MAJOR);
@@ -132,6 +133,12 @@ static int test_build_and_version_queries(void)
 
     ASSERT_STATUS(ano_crypto_build_fingerprint(&fingerprint), ANO_CRYPTO_OK);
     ASSERT_TRUE(fingerprint != 0);
+
+    ASSERT_STATUS(ano_crypto_version_string(NULL), ANO_CRYPTO_ERR_INVALID_ARGUMENT);
+    ASSERT_STATUS(ano_crypto_build_fingerprint(NULL), ANO_CRYPTO_ERR_INVALID_ARGUMENT);
+    ASSERT_STATUS(ano_crypto_version_components(NULL, &minor, &patch), ANO_CRYPTO_ERR_INVALID_ARGUMENT);
+    ASSERT_STATUS(ano_crypto_version_components(&major, NULL, &patch), ANO_CRYPTO_ERR_INVALID_ARGUMENT);
+    ASSERT_STATUS(ano_crypto_version_components(&major, &minor, NULL), ANO_CRYPTO_ERR_INVALID_ARGUMENT);
     return 0;
 }
 
