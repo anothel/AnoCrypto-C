@@ -20,6 +20,21 @@ This example is the first customer-facing integration smoke for the AnoCrypto-C 
 
 The example does not print raw key material, entropy input, nonce input, DRBG state, or generated DRBG bytes.
 
+## scrypt workspace preflight
+
+The PoC allocates `ANO_CRYPTO_SCRYPT_WORKSPACE_SIZE` bytes (33,556,544 bytes,
+or 32 MiB plus 2,112 bytes) for its scrypt call. The
+[public header](../../include/anocrypto/ac_kdf.h) defines this workspace and
+the separate fixed-profile ceiling, `ANO_CRYPTO_SCRYPT_MAX_MEMORY_SIZE`
+(67,108,864 bytes). Neither value measures the PoC process's total peak
+memory. See the [SKP1 integration evidence](../../docs/integration/ANOSECUREKIT_SKP1_SCRYPT_COMPATIBILITY.md)
+for the fixed profile.
+
+If the workspace allocation fails, the example reports
+`scrypt workspace allocation failed` and the PoC fails. For SDK discovery
+alone, start with the [minimal installed SDK consumer](../installed_consumer_minimal/).
+Use the full PoC to exercise the operation inventory above.
+
 ## Build from an installed package
 
 ```sh
