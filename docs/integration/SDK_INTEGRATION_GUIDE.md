@@ -91,6 +91,13 @@ digest for artifact identity. ABI compatibility requires separate evidence.
 | Compile each public header as C++17 | The [optional C++17 header probe](../../tests/installed_cpp_headers/README.md) compiles all 18 installed headers individually as objects, with no link or runtime step. |
 | Check package and runtime version compatibility | The [installed SDK package-version probe](../../tests/package_version/README.md) checks that the package accepts an exact version request and the loaded library reports the expected runtime version string. |
 
+The optional [offline SDK archive inspector](SDK_ARCHIVE_INSPECTION.md)
+supports only gzip-compressed USTAR archives. It compares the original
+archive's raw byte size, SHA-256 digest, and member inventory against
+independently retained expectations without extracting the archive. Selected
+SDK qualification, publisher trust, and release approval require separate
+evidence and decisions.
+
 Use a fresh, trusted engineering installation for local checks. Results apply
 to the installation and toolchain tested. Qualification of a selected SDK and
 verification of a restored artifact require separate evidence for those exact
