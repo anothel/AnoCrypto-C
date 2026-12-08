@@ -15,8 +15,8 @@ The authoritative engineering metadata is `release/ANOCRYPTO_C_RELEASE_IDENTITY.
 - expected tag metadata: `v0.1.0-p3-10-restricted-sha1-ocsp-certid`;
 - current ABI line: `ANOCRYPTO_C_7`;
 - retained baseline: `0.1.0-p1-29-cmac-hardening`;
-- retained/current public headers: 14 / 17;
-- retained `ANOCRYPTO_C_0` / current total exports: 69 / 84;
+- retained/current public headers: 14 / 18;
+- retained `ANOCRYPTO_C_0` / current total exports: 69 / 85;
 - CMake package compatibility: `SameMinorVersion`.
 
 The expected tag is metadata until a Git-backed check proves that the tag, supplied commit, and checked-out `HEAD` identify one commit. Tag existence, signer identity, and release authorization remain separate reviews.
@@ -32,7 +32,7 @@ Baseline updates are not automatic. A later intentional public API or ABI change
 `ano_crypto_release_compatibility_policy_check` verifies:
 
 - central release metadata and current version macros agree;
-- the retained baseline manifest contains 14 canonical-LF header hashes and the current manifest contains 17;
+- the retained baseline manifest contains 14 canonical-LF header hashes and the current manifest contains 18;
 - normalized declarations, public types, and non-version constants for the retained 14 headers match P1-29;
 - `ANOCRYPTO_C_0` retains 69 names; `ANOCRYPTO_C_1` contains HKDF; `ANOCRYPTO_C_2` contains two one-shot GCM symbols; `ANOCRYPTO_C_3` contains seven streaming symbols; `ANOCRYPTO_C_4` contains fixed-profile scrypt; and `ANOCRYPTO_C_5` contains only RSA import, sign, and verify; `ANOCRYPTO_C_6` contains only P-256 import; `ANOCRYPTO_C_7` contains only restricted OCSP CertID SHA-1, for 85 exports total;
 - package compatibility generation uses the reviewed policy;
@@ -40,7 +40,7 @@ Baseline updates are not automatic. A later intentional public API or ABI change
 
 `ano_crypto_tagged_release_compatibility_smoke` additionally builds a clean installed package and runs:
 
-- a current-header/current-library consumer that binds all 84 public functions and exercises the additive primitive APIs;
+- a current-header/current-library consumer that checks typed bindings for all 85 public functions and exercises selected additive primitive APIs;
 - a P1-29-header/current-library consumer that binds all 69 retained public functions;
 - an exact `find_package(AnoCryptoC 0.1.0 EXACT)` probe;
 - a negative request confirming the 0.1.x package does not satisfy `0.2.0`.
