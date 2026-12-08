@@ -383,4 +383,41 @@ _verify_signature(FALSE "Malformed RFC3161 timestamp rejection"
     "${_handoff}" "${_signature}" "${_signer_public}" "${_timestamp_policy}"
     "${_tsa_root_cert}" "${_malformed_timestamp}" ON)
 
+# Exercise the same parser with synthetic text without invoking the verifier
+# or creating a timestamp response for each malformed output format.
+file(READ "${ANO_CRYPTO_SOURCE_DIR}/tools/verify_release_detached_signature.cmake" _verifier)
+set(_parser_end "endfunction(_ano_timestamp_policy_matches)")
+string(FIND "${_verifier}" "function(_ano_timestamp_policy_matches " _parser_start)
+string(FIND "${_verifier}" "${_parser_end}" _parser_stop)
+if(_parser_start LESS 0 OR _parser_stop LESS _parser_start)
+    message(FATAL_ERROR "Cannot locate the RFC3161 Policy OID parser")
+endif()
+string(LENGTH "${_parser_end}" _parser_end_length)
+math(EXPR _parser_length "${_parser_stop} - ${_parser_start} + ${_parser_end_length}")
+string(SUBSTRING "${_verifier}" ${_parser_start} ${_parser_length} _parser)
+set(_parser_script "${ANO_CRYPTO_TEST_WORK_DIR}/timestamp-policy-parser.cmake")
+file(WRITE "${_parser_script}" "${_parser}\n")
+include("${_parser_script}")
+
+function(_expect_oid_match _expected _description _text)
+    _ano_timestamp_policy_matches("${_text}" "1.2.3.4" _matched)
+    if(NOT _matched STREQUAL _expected)
+        message(FATAL_ERROR "RFC3161 Policy OID parser: ${_description}: expected ${_expected}")
+    endif()
+endfunction()
+
+_expect_oid_match(TRUE "exact field after punctuation" "Status: test; [\nPolicy OID: 1.2.3.4\n")
+_expect_oid_match(TRUE "CRLF and no terminal newline" "Status: test\r\nPolicy OID:\t1.2.3.4")
+_expect_oid_match(FALSE "different arc grouping" "Policy OID: 1.2.374\n")
+_expect_oid_match(FALSE "longer OID" "Policy OID: 1.2.3.4.5\n")
+_expect_oid_match(FALSE "missing field" "Status: Policy OID: 1.2.3.4\n")
+_expect_oid_match(FALSE "duplicate fields" "Policy OID: 1.2.3.4\nPolicy OID: 1.2.3.4\n")
+_expect_oid_match(FALSE "malformed duplicate" "Policy OID: 1.2.3.4\n Policy OID :\n")
+_expect_oid_match(FALSE "empty field" "Policy OID: \n")
+_expect_oid_match(FALSE "malformed value" "Policy OID: 1.2..3.4\n")
+_expect_oid_match(FALSE "unsupported named value" "Policy OID: test-policy\n")
+_expect_oid_match(FALSE "unsupported line ending" "Policy OID: 1.2.3.4\r")
+string(REPEAT "x" 65536 _oversize)
+_expect_oid_match(FALSE "oversized text" "Policy OID: 1.2.3.4\n${_oversize}")
+
 message(STATUS "Release-signing fixture worker completed")
