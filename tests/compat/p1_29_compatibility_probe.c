@@ -363,6 +363,8 @@ static unsigned int bind_current_additive_surface(void)
                     (const uint8_t *, size_t, const uint8_t *, size_t,
                      const uint8_t *, size_t, uint32_t,
                      ano_crypto_csp_handle_t *));
+    ANO_COMPAT_BIND(ano_crypto_status_t, ano_crypto_ocsp_certid_sha1_digest,
+                    (const uint8_t *, size_t, uint8_t *, size_t, size_t *));
     return count;
 }
 #endif
@@ -406,7 +408,7 @@ int main(void)
     symbol_count = bind_p1_29_public_surface();
 #if defined(ANO_CRYPTO_EXPECT_CURRENT_HEADER)
     symbol_count += bind_current_additive_surface();
-    if (symbol_count != 84u) {
+    if (symbol_count != 85u) {
         return fail_stage("public symbol count", 1);
     }
 #else
