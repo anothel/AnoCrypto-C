@@ -26,8 +26,19 @@ under your control. The runner creates scratch once and leaves it in place
 after success or failure. Choose a new path for each invocation.
 
 The runner copies only the example's two source files and uses two separate
-Release build directories. It verifies the config selected by CMake and
-checks that the loader resolves the installed shared target before each run.
+Release build directories. For each build it verifies the config selected by
+CMake, requires a single literal absolute include root on the installed target,
+and checks that the root and the minimal consumer's public headers physically
+resolve inside the SDK prefix. It checks that the loader resolves the installed
+shared target before each run.
+
+The declared paths describe CMake's usage requirements. After each build, the
+runner checks the actual public header paths when the compiler provides a
+supported Make dependency record. A record identifying a different AnoCrypto-C
+header fails the check. If the record is unavailable, unsupported, or incomplete,
+the runner reports consumed header identity as `NOT_VERIFIED`. Use a trusted,
+stable installation for both checks.
+
 The console reports commands, identity paths, and process statuses. A command
 failure, timeout, or identity mismatch exits nonzero.
 This check is outside required CI and provides local engineering evidence.
