@@ -81,6 +81,23 @@ version `0.1.0-p3-10-restricted-sha1-ocsp-certid`. These version checks answer
 which versions the package and library declare. Verify the resolved paths and
 digest for artifact identity. ABI compatibility requires separate evidence.
 
+### Choose an installed SDK example or probe
+
+| Objective | Example or probe |
+| --- | --- |
+| Stream SHA-256 from a file | The [standalone C99 streaming sample](../../examples/installed_consumer_streaming_hash/README.md) checks the digest and length of a fixed synthetic file using the installed shared SDK. |
+| Compile each public header as C99 | The [C99 header probe](../../tests/installed_headers/README.md) compiles all 18 installed headers individually as objects, with no link or runtime step. |
+| Link and run a C++17 consumer | The [C++17 umbrella-header smoke test](../../tests/installed_cpp_consumer/README.md) checks the selected library on Linux, then runs a SHA-256 known-answer check and the module lifecycle. |
+| Compile each public header as C++17 | The [optional C++17 header probe](../../tests/installed_cpp_headers/README.md) compiles all 18 installed headers individually as objects, with no link or runtime step. |
+| Check package and runtime version compatibility | The [installed SDK package-version probe](../../tests/package_version/README.md) checks that the package accepts an exact version request and the loaded library reports the expected runtime version string. |
+
+Use a fresh, trusted engineering installation for local checks. Results apply
+to the installation and toolchain tested. Qualification of a selected SDK and
+verification of a restored artifact require separate evidence for those exact
+artifacts. A version match confirms the declared version. Check resolved paths
+and compare the SHA-256 digest with the expected artifact digest to verify
+artifact identity.
+
 ## Basic lifecycle pattern
 
 1. Query version/build identity if needed.

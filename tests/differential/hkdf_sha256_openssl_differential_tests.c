@@ -55,37 +55,50 @@ int main(void)
     uint8_t ikm[73];
     uint8_t salt[41];
     uint8_t info[57];
+    const char *failure;
+    size_t len;
     size_t i;
 
     for (i = 0u; i < sizeof(ikm); ++i) ikm[i] = (uint8_t)(i * 3u + 1u);
     for (i = 0u; i < sizeof(salt); ++i) salt[i] = (uint8_t)(i * 5u + 2u);
     for (i = 0u; i < sizeof(info); ++i) info[i] = (uint8_t)(i * 7u + 3u);
 
-    if (ano_crypto_module_init(0) != ANO_CRYPTO_OK) return 1;
-    for (i = 0u; i < sizeof(lengths) / sizeof(lengths[0]); ++i) {
-        size_t len = lengths[i];
-        memset(got, 0xa5, sizeof(got));
-        memset(expected, 0x5a, sizeof(expected));
-        if (ano_crypto_hkdf_sha256(ikm, sizeof(ikm), salt, sizeof(salt), info, sizeof(info),
-                                   len == 0u ? NULL : got, len) != ANO_CRYPTO_OK ||
-            !openssl_hkdf_sha256(ikm, sizeof(ikm), salt, sizeof(salt), info, sizeof(info),
-                                 len == 0u ? NULL : expected, len) ||
-            (len != 0u && memcmp(got, expected, len) != 0)) {
-            fprintf(stderr, "HKDF differential mismatch at length %lu\n", (unsigned long)len);
-            (void)ano_crypto_module_shutdown();
-            return 1;
-        }
-    }
-
-    if (ano_crypto_hkdf_sha256(NULL, 0u, NULL, 0u, NULL, 0u, got, 32u) != ANO_CRYPTO_OK ||
-        !openssl_hkdf_sha256(NULL, 0u, NULL, 0u, NULL, 0u, expected, 32u) ||
-        memcmp(got, expected, 32u) != 0) {
-        fprintf(stderr, "HKDF empty-input differential mismatch\n");
-        (void)ano_crypto_module_shutdown();
+    if (ano_crypto_module_init(0) != ANO_CRYPTO_OK) {
+        fputs("HKDF differential: module init failed\n", stderr);
         return 1;
     }
+    for (i = 0u; i < sizeof(lengths) / sizeof(lengths[0]); ++i) {
+        len = lengths[i];
+        memset(got, 0xa5, sizeof(got));
+        memset(expected, 0x5a, sizeof(expected));
+        failure = "Core operation failed";
+        if (ano_crypto_hkdf_sha256(ikm, sizeof(ikm), salt, sizeof(salt), info, sizeof(info),
+                                   len == 0u ? NULL : got, len) != ANO_CRYPTO_OK) goto case_failed;
+        failure = "reference provider failed";
+        if (!openssl_hkdf_sha256(ikm, sizeof(ikm), salt, sizeof(salt), info, sizeof(info),
+                                 len == 0u ? NULL : expected, len)) goto case_failed;
+        failure = "bytes mismatch";
+        if (len != 0u && memcmp(got, expected, len) != 0) goto case_failed;
+    }
 
-    if (ano_crypto_module_shutdown() != ANO_CRYPTO_OK) return 1;
+    len = 32u;
+    failure = "Core operation failed";
+    if (ano_crypto_hkdf_sha256(NULL, 0u, NULL, 0u, NULL, 0u, got, len) != ANO_CRYPTO_OK) goto case_failed;
+    failure = "reference provider failed";
+    if (!openssl_hkdf_sha256(NULL, 0u, NULL, 0u, NULL, 0u, expected, len)) goto case_failed;
+    failure = "bytes mismatch";
+    if (memcmp(got, expected, len) != 0) goto case_failed;
+
+    if (ano_crypto_module_shutdown() != ANO_CRYPTO_OK) {
+        fputs("HKDF differential: module shutdown failed\n", stderr);
+        return 1;
+    }
     puts("hkdf_sha256_openssl_differential_tests: PASS");
     return 0;
+
+case_failed:
+    fprintf(stderr, "HKDF differential case %lu (length %lu): %s\n",
+            (unsigned long)i, (unsigned long)len, failure);
+    (void)ano_crypto_module_shutdown();
+    return 1;
 }
