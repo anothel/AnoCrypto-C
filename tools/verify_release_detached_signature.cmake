@@ -84,6 +84,32 @@ function(_ano_read_key _path _key _output)
     set(${_output} "${_value}" PARENT_SCOPE)
 endfunction()
 
+function(_ano_timestamp_policy_matches _text _approved_oid _output)
+    set(${_output} FALSE PARENT_SCOPE)
+    string(LENGTH "${_text}" _text_length)
+    if(_text_length GREATER 65536)
+        return()
+    endif()
+    string(REPLACE "\r\n" "\n" _text "${_text}")
+    if(_text MATCHES "\r")
+        return()
+    endif()
+
+    # Count field headers before checking the value so an empty or malformed
+    # duplicate cannot be hidden by a valid field. Do not split the text into
+    # a CMake list: punctuation elsewhere in the output is not a separator.
+    string(REGEX MATCHALL "(^|\n)[ \t]*Policy OID[ \t]*:" _headers "${_text}")
+    list(LENGTH _headers _header_count)
+    if(NOT _header_count EQUAL 1)
+        return()
+    endif()
+    string(REGEX MATCH "(^|\n)Policy OID:[ \t]*([0-9.]+)(\n|$)" _field "${_text}")
+    # The approved record has already been validated as a dotted numeric OID.
+    if(NOT _field STREQUAL "" AND "${CMAKE_MATCH_2}" STREQUAL "${_approved_oid}")
+        set(${_output} TRUE PARENT_SCOPE)
+    endif()
+endfunction(_ano_timestamp_policy_matches)
+
 file(SHA256 "${ANO_CRYPTO_APPROVED_SIGNER_RECORD}" _external_signer_hash)
 file(SHA256 "${ANO_CRYPTO_SIGNING_HANDOFF_DIR}/APPROVED_RELEASE_SIGNERS.txt" _bound_signer_hash)
 if(NOT _external_signer_hash STREQUAL _bound_signer_hash)
@@ -311,8 +337,12 @@ if(ANO_CRYPTO_REQUIRE_TIMESTAMP)
         OUTPUT_VARIABLE _ts_text_stdout
         ERROR_VARIABLE _ts_text_stderr
         TIMEOUT 60)
-    if(NOT _ts_text_result EQUAL 0 OR
-       NOT _ts_text_stdout MATCHES "Policy OID:[ \t]*${_tsa_tsa_policy_oid}([\r\n]|$)")
+    if(_ts_text_result EQUAL 0)
+        _ano_timestamp_policy_matches("${_ts_text_stdout}" "${_tsa_tsa_policy_oid}" _ts_policy_matches)
+    else()
+        set(_ts_policy_matches FALSE)
+    endif()
+    if(NOT _ts_policy_matches)
         file(REMOVE_RECURSE "${_work}")
         message(FATAL_ERROR "RFC3161 timestamp policy OID does not match approved policy")
     endif()
