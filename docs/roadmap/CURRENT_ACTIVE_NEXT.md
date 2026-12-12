@@ -1,5 +1,102 @@
 # Current / Active / Next
 
+## Operational status — 2026-12-12 KST
+
+### Current repositories and execution queue
+
+- **Core main** is `dd633e79ead52ef066c07bee8ea375e95945b8fa`. General
+  push CI attempt 2 and the separate hosted SDK smoke run recorded `PASS`
+  for 21/21 and 4/4 jobs, respectively. General CI attempt 1 failed, with
+  16 successes, 2 cancelled jobs, and 2 skipped jobs.
+  [Core main commit](https://github.com/anothel/AnoCrypto-C/commit/dd633e79ead52ef066c07bee8ea375e95945b8fa) ·
+  [General CI](https://github.com/anothel/AnoCrypto-C/actions/runs/48160646939) ·
+  [Hosted SDK smoke](https://github.com/anothel/AnoCrypto-C/actions/runs/48160646807) ·
+  [Attempt 1 record](https://github.com/anothel/AnoCrypto-C/pull/84#issuecomment-7625457104) ·
+  [Attempt 2 disposition](https://github.com/anothel/AnoCrypto-C/pull/84#issuecomment-7633813357)
+- **Lab main** is `2403aed1893a783b5f0ba6bb81969f64a9581adc` in the private,
+  active AnoCrypto-Lab repository. PR #1 merged the administrative bootstrap
+  and received scoped technical `ACCEPT`. Contemporaneous merge approval and
+  applicable human-review evidence remain `NOT_VERIFIED` in ACC-5.
+  [Lab main commit](https://github.com/anothel/AnoCrypto-Lab/commit/2403aed1893a783b5f0ba6bb81969f64a9581adc) ·
+  [Lab PR #1 technical disposition](https://github.com/anothel/AnoCrypto-Lab/pull/1#issuecomment-7298306731)
+- **GitHub at the pre-delivery check:** Core had three open issues
+  ([#30](https://github.com/anothel/AnoCrypto-C/issues/30),
+  [#53](https://github.com/anothel/AnoCrypto-C/issues/53), and
+  [#85](https://github.com/anothel/AnoCrypto-C/issues/85)) and zero open PRs.
+  Lab had zero open issues and zero open PRs. The earlier Core count of two
+  precedes the creation of #85. [Master queue checkpoint](https://anothel.atlassian.net/browse/ACC-1?focusedCommentId=15752)
+- **Jira ACC at the same checkpoint:** 29 issues outside Done, with 12
+  In Progress and 17 To Do. The Master distinguishes executable,
+  review-pending, owner-decision, blocked, and merged implementation with
+  governance evidence outstanding. ACC-64 is the sole executable Codex
+  packet. ACC-29 awaits review and owner evidence. ACC-11/12 and ACC-49
+  have open prerequisites. ACC-36/37/38/41/42/43/45 remain In Progress
+  for governance evidence after their implementation PRs merged.
+  [Master assignments and backlog classification](https://anothel.atlassian.net/browse/ACC-1?focusedCommentId=15754) ·
+  [Merged work and remaining evidence](https://anothel.atlassian.net/browse/ACC-5?focusedCommentId=15479)
+
+### SDK admission and PQC
+
+- **BDS-43 R3:** The Master recorded technical `ACCEPT` for fixed SDK
+  source `ee4ba1349a2b01e19d8847acdccf5ccd251796f0` and tree
+  `0f6b7f3f29c64a95b04ff4d7d720d2e63f6f40cd`. The scope covers the
+  existing QN01–05 evidence, QN05's bounded pre-launch loader guard, QN06's
+  exact restore and retained C99 smoke `PASS`, and QN07's ELF and
+  disassembly evidence. Formal Core admission remains `HOLD`. QN06 actual
+  owner observation and independent participation are `NOT_VERIFIED` by
+  04. QN07 direct exact-artifact review, reviewer eligibility and independence,
+  and the reviewer's reasoned verdict are `NOT_VERIFIED` by 02. Obtain the
+  missing personal facts once, then have 04 and 02 assess their respective
+  gates before the Master revisits admission. Reuse the completed technical
+  checks. [ACC-29 Master decision](https://anothel.atlassian.net/browse/ACC-29?focusedCommentId=15714) ·
+  [Core #30 Master decision](https://github.com/anothel/AnoCrypto-C/issues/30#issuecomment-7640085508)
+- **ASK and PKI:** Exact downstream product acceptance and protected
+  workflow execution remain `NOT_RUN` for both products. The next
+  dependencies are formal Core admission, exact private receipt of the
+  admitted SDK, and each product Master's separate execution decision.
+  ASK Enterprise #5 remains open.
+  [ASK ACC-11](https://anothel.atlassian.net/browse/ACC-11?focusedCommentId=15750) ·
+  [PKI ACC-12](https://anothel.atlassian.net/browse/ACC-12?focusedCommentId=15751) ·
+  [ASK Enterprise #5](https://github.com/anothel/AnoSecureKit-Enterprise/issues/5)
+- **PQC G2a:** Preparation only. R5 independent custody is `BLOCKED`.
+  R6 independent trust is `BLOCKED` pending an approved authenticated
+  reference route. R7 qualified reviewer is `NOT_APPOINTED`. R8
+  implementation approval is `NOT_GRANTED`. G2b–G5 remain `HOLD`.
+  Source intake and implementation require separate approval once the
+  applicable prerequisites are met.
+  [ACC-49 R6 disposition](https://anothel.atlassian.net/browse/ACC-49?focusedCommentId=15621) ·
+  [Core #53 technical record](https://github.com/anothel/AnoCrypto-C/issues/53#issuecomment-7634052269)
+
+### Governance and authorized work
+
+- **v3.2** became operational by owner direction on
+  `2026-11-22T14:24:15Z` (23:24:15 KST), with activation recorded against
+  merge `2052c5f22a631f2a9f2f9f976c3cc55802d228ba`. Jira ACC governs the
+  live execution queue. Closed GitHub #15 is the historical index. The
+  original GitHub issues and PRs continue to hold exact-SHA technical evidence.
+  [Activation record](https://github.com/anothel/AnoCrypto-C/issues/13#issuecomment-7080518599) ·
+  [GitHub #15 historical index](https://github.com/anothel/AnoCrypto-C/issues/15#issuecomment-7346855671)
+- **ACC-5** tracks historical governance residuals after the administrative
+  closure of #13, including the v3.2 enactment exception, missing applicable
+  independent human-review or pre-merge approval evidence, and later
+  exact-head deltas. Historical `NOT_VERIFIED` and `NOT_RUN` findings,
+  distinct cases such as Lab PR #1 and Core PR #84, and the 21 recorded
+  dispositions remain traceable. M0 exit has yet to be accepted.
+  [ACC-5 transfer and residual register](https://anothel.atlassian.net/browse/ACC-5?focusedCommentId=14617) ·
+  [PR #84 governance checkpoint](https://anothel.atlassian.net/browse/ACC-5?focusedCommentId=14795)
+- **Codex delivery:** ACC-64 / Core #85 authorizes only this document at the
+  fixed Core main above, through Draft PR review. Admission, product
+  integration, and PQC implementation remain subject to their gates and
+  separate decisions. [ACC-64](https://anothel.atlassian.net/browse/ACC-64) ·
+  [Core #85 authorization](https://github.com/anothel/AnoCrypto-C/issues/85#issuecomment-7646152921)
+
+`EXTERNAL_RELEASE_NOT_AUTHORIZED`
+
+---
+
+> The 2026-11-22 Strategy A sections below and the older checkpoints are
+> historical snapshots. Their status labels reflect the dates shown.
+
 ## Strategy A current status — Q9–Q11, 2026-11-22 KST
 
 The owner selected the Q9 SDK built from Core
